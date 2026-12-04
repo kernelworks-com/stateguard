@@ -7,6 +7,13 @@ package matches versions exactly.
 
 ## [Unreleased]
 
+### Added
+
+- `adapters/lmcache/real_transport.py` and `scripts/colab_lmcache_real.sh`: run
+  the fixed pin's static put path through a real NIXL agent, check each capture,
+  and force write failures with a file size limit. Measured once with the POSIX
+  backend and a CPU buffer; results and limits are in the reference.
+
 ## [0.3.0]
 
 ### Added

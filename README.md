@@ -60,7 +60,7 @@ access to memory.
 
 ## Tools
 
-Optional: [LMCache put adapter](docs/LMCACHE.md) for the static and dynamic put paths, with CPU mocked regression checks at two pinned revisions.
+Optional: [LMCache put adapter](docs/LMCACHE.md) for the static and dynamic put paths, with CPU mocked regression checks at two pinned revisions and a real NIXL POSIX run of the static path.
 
 - `stateguard-check FILE` checks a trace.
 - `stateguard-reduce FILE` shrinks a failing trace to a small witness that
