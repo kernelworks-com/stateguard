@@ -57,6 +57,7 @@ For the vulnerable checkout only, first copy the fixed pin's test file into the
 same relative location. `--noconftest` avoids importing the full serving engine.
 These tests use mocked NIXL and real CPU TensorMemoryObj/reference-count methods.
 They do not establish hardware support or production serving compatibility.
+For puts through a real NIXL agent, see [Real transport run](#real-transport-run).
 
 Dependency-free adapter checks run separately:
 
@@ -264,6 +265,48 @@ validated scope. Unsupported operations may raise; this is an experimental
 diagnostic harness, not a transparent production plugin. Multi-thread writer
 checks exercise 1,000 transactions on eight workers; they do not establish
 arbitrary engine concurrency.
+
+## Real transport run
+
+`adapters/lmcache/real_transport.py` runs the static put path of the fixed pin
+through a real NIXL agent, with no mocks, and checks each capture. It needs
+Linux, the `nixl` package, and the fixed checkout with its extension built;
+`scripts/colab_lmcache_real.sh [ref]` sets all of that up on a throwaway Linux
+runtime and prints an experiment record.
+
+```sh
+python -m adapters.lmcache.real_transport \
+  --checkout /path/to/fixed-checkout --checker build/stateguard-check \
+  --output /path/to/scratch-results --backend POSIX --device cpu
+```
+
+Each success run creates a backend with a pool of two files, puts two keys,
+drops the caller's references as the engine's caller does, compares the pool
+files with the source bytes, and puts a third key so that one is evicted. Each
+failed-put trial sets the process file size limit (`RLIMIT_FSIZE`) to zero for
+the duration of one put, so the kernel refuses the write, then restores it. The
+script records what the transport reported, whether the transfer handle could
+be released, and the size and digest of every pool file when the failure is
+reported, after rollback, and again after overwriting the still-held source page
+and waiting (`--settle`, 0.25 s by default).
+
+The capture is taken with the default settings: a failed transfer is recorded
+as a coverage gap, never as a completion. No get is issued while instrumented,
+because get transfers are outside the adapter's scope.
+
+What a run can and cannot show:
+
+- A clean success run shows that the hooks, page identity, and lock order hold
+  on a real backend with real pinned pages and descriptors, for this workload.
+- Unchanged pool files after a failure show that no late write was observed for
+  this failure mode in this many trials. The refused write fails at submission,
+  so no transfer is in flight when the failure is reported. This does not test a
+  failure that arrives while I/O is queued in the kernel, a NIC, or a GPU engine,
+  and it is **not** a quiescence proof. The requirement in
+  [Quiescence contract](#quiescence-contract) stays open, and the script never
+  passes `failed_post_is_quiescent`.
+- GDS and GDS_MT need a filesystem that cuFile accepts. On an overlay filesystem
+  file registration is refused, so no GPU-memory (`VRAM`) transfer was run.
 
 ## Verified results
 

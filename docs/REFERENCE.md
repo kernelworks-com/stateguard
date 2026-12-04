@@ -987,7 +987,8 @@ The project makes no claim to have invented inference testing or cache ownership
 The [experimental adapter guide](LMCACHE.md) documents setup, hooks, lock order,
 and evidence contracts for the static and dynamic put paths at the two revisions
 around upstream PR #4658. This is optional Python instrumentation tested with the
-upstream CPU mocks, not a real NIXL/GPU result.
+upstream CPU mocks. The static put path has also been run through a real NIXL
+POSIX transport with a CPU buffer (below); there is no GPU-memory result.
 
 Verified on macOS 26.3.1 arm64, Python 3.11.8, torch 2.15.0 CPU, with the
 AppleClang 17 Release checker (2026-11-27; the static rows were first recorded
@@ -1031,6 +1032,28 @@ trace and launches the CLI; its cost includes process startup and file I/O. Thes
 measurements are not serving throughput or latency estimates and make no production
 overhead promise. Source contents and real transfer corruption are not measured.
 Identity maps remain session-sized even when trace storage is bounded.
+
+Real transport (see [Real transport run](LMCACHE.md#real-transport-run)),
+2026-12-04, commit `1fd0cf6`, fixed pin only: NIXL 1.5.2 POSIX backend with a CPU
+(`DRAM`) buffer, Python 3.13.16, torch 2.14.1, Ubuntu 24.04.4, kernel 6.6.159,
+overlay filesystem, on a Colab runtime, Release checker. The runtime had a
+Tesla T4, but no GPU memory is in this path.
+
+| Check | Result |
+| --- | --- |
+| Success runs (three puts, caller drops, one eviction) | 5/5 clean, exit 0 |
+| Pool file bytes equal to the source page | 5/5 runs, both keys |
+| Failed puts (write refused by a zero file size limit) | 200/200 reported by NIXL as `NIXL_ERR_BACKEND` from the status call |
+| Capture of a failed put | 200/200 coverage gap, checker inconclusive (exit 2) |
+| Key visible after a failed put | 0/200 |
+| Handle release after the failure | 200/200 succeeded; median 1.83 ms, max 5.82 ms after the report |
+| Pool files changed after the failure was reported | 0/200, watched 0.25 s each |
+
+One runtime, one run of the final script (an earlier run of 50 trials gave the
+same verdicts). The refused write fails at submission, so these trials do not
+exercise a failure with I/O still in flight and are not a quiescence proof. GDS_MT
+file registration was refused on this filesystem (cuFile error 5027), so no
+GPU-memory transfer was measured.
 
 Dependency-free checks: 35 tests (CTest `lmcache-adapter`, off on Windows). 14
 cover the writer and static capture: page-generation reuse, ref-count transitions,
