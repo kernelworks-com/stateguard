@@ -310,8 +310,9 @@ def main():
         print(f"  failure report to handle release: median {gaps[len(gaps) // 2]} ns, max {gaps[-1]} ns")
     for error in record['errors']:
         print(f"ERROR in {error['phase']}:\n{error['traceback']}")
-    sample = (good or bad or [{}])[0].get('report')
-    print('first report: ' + json.dumps(sample)[:600])
+    for name, results in (('success', good), ('failed put', bad)):
+        if results:
+            print(f'first {name} report: ' + json.dumps(results[0]['report'])[:700])
     return 1 if record['errors'] or len(good) != args.repeat or len(bad) != args.failures else 0
 
 

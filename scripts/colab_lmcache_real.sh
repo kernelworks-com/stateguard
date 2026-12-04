@@ -6,7 +6,7 @@
 #   bash colab_lmcache_real.sh [ref]
 #
 # Builds Stateguard at `ref`, fetches the fixed LMCache pin, installs NIXL, and
-# runs adapters/lmcache/real_transport.py for each transport that registers.
+# runs adapters/lmcache/real_transport.py for each transport in TRANSPORTS.
 set -u
 
 ref=${1:-main}
@@ -67,10 +67,13 @@ run_transport() {
   [ "${status}" -ne 0 ] && failed+=("${name} (exit ${status})")
 }
 
+# POSIX with a CPU buffer is the transport verified on Colab. Others can be
+# tried with TRANSPORTS="POSIX:cpu GDS_MT:cpu"; GDS needs a filesystem that
+# cuFile accepts, which Colab's overlay is not.
 if [ ${#failed[@]} -eq 0 ]; then
-  run_transport POSIX cpu
-  run_transport GDS_MT cpu
-  run_transport GDS_MT cuda
+  for transport in ${TRANSPORTS:-POSIX:cpu}; do
+    run_transport "${transport%%:*}" "${transport##*:}"
+  done
 fi
 
 echo
