@@ -2,8 +2,10 @@
 """Agent fix loop: a model proposes a patch for a planted host bug; the harness decides.
 
 Each planted bug is a small source change to a scratch copy of
-harness/async_copy.cpp that makes the safe host policy behave like one of the
-harness's induced bugs. Per attempt the model gets the planted source region,
+harness/async_copy.cpp. Five make the safe host policy behave like one of the
+harness's induced bugs; eight more match no option switch, and for those the
+model is shown every CacheHost member function. Per attempt the model gets
+the planted source region,
 the checker's JSON report and the reduced witness for the first failing
 schedule, the event rules from docs/TRACE-FORMAT.md, and a strict output
 contract (one unified diff, nothing else). The script applies the diff to the
@@ -144,6 +146,79 @@ BUGS = {
     },
 }
 
+# Bugs that match no HostOptions switch: nothing near the planted change names
+# the fix. `functions` is None, so the model is shown every CacheHost member
+# function; `site` is where the change is planted.
+_NO_CONSUMER_HOLD = ("  hold(cache);\n  consumers_[request].push_back(cache);\n",
+                     "  consumers_[request].push_back(cache);\n")
+_NO_SOURCE_HOLD = ("  hold(record.source);\n  hold(record.destination);\n",
+                   "  hold(record.destination);\n")
+BUGS.update({
+    "consumer-not-held": {
+        "config": "shared-prefix", "induced": "none", "functions": None,
+        "site": "consume()", "plant": [_NO_CONSUMER_HOLD],
+        "symptom": "consume() records the consumer but takes no hold, so a buffer is "
+                   "reclaimed while a request still reads it: every shared-prefix "
+                   "schedule fails.",
+    },
+    "source-not-held": {
+        "config": "shared-prefix", "induced": "none", "functions": None,
+        "site": "track()", "plant": [_NO_SOURCE_HOLD],
+        "symptom": "track() holds only the destination of a copy, so the staging buffer "
+                   "is reclaimed while its copy is still pending: every schedule fails.",
+    },
+    "drop-off-by-one": {
+        "config": "shared-prefix", "induced": "none", "functions": None,
+        "site": "drop()",
+        "plant": [("record.released && record.holds == 0) {\n",
+                   "record.released && record.holds <= 1) {\n")],
+        "symptom": "drop() reclaims a released buffer while one hold remains: 9,064 of "
+                   "15,982 schedules fail.",
+    },
+    "notified-never-set": {
+        "config": "redelivery", "induced": "none", "functions": None,
+        "site": "poll()",
+        "plant": [("    const bool first = !record.notified;\n    record.notified = true;\n",
+                   "    const bool first = !record.notified;\n")],
+        "symptom": "poll() never marks an operation as notified, so a repeated "
+                   "notification is handled again and no completion counts as "
+                   "acknowledged: every schedule fails.",
+    },
+    "abandoned-not-released": {
+        "config": "timeout-wait", "induced": "none", "functions": None,
+        "site": "reload()",
+        "plant": [("  release(staging);\n  release(abandoned);\n  return cache;\n",
+                   "  release(staging);\n  return cache;\n"),
+                  ("  const auto abandoned = original.destination;\n", "")],
+        "symptom": "reload() never releases the timed-out load's cache buffer: every "
+                   "schedule fails, and the buffer is never reclaimed.",
+    },
+    "source-never-dropped": {
+        "config": "shared-prefix", "induced": "none", "functions": None,
+        "site": "poll()",
+        "plant": [("on timeout.\n    drop(record.source);\n    drop(record.destination);\n",
+                   "on timeout.\n    drop(record.destination);\n")],
+        "symptom": "poll() drops only the destination hold of a completed copy, so "
+                   "source buffers are never reclaimed: every trace checks clean and "
+                   "every schedule fails on unreclaimed allocations.",
+    },
+    "publish-into-released": {
+        "config": "timeout-wait", "induced": "none", "functions": None,
+        "site": "poll()",
+        "plant": [("cache != buffers_.end() && !cache->second.released) {\n",
+                   "cache != buffers_.end()) {\n")],
+        "symptom": "poll() publishes a loaded state into a buffer that was released "
+                   "during the load: every schedule fails. The comment above the "
+                   "planted line still states the rule.",
+    },
+    "two-sites": {
+        "config": "shared-prefix", "induced": "none", "functions": None,
+        "site": "consume() and track()", "plant": [_NO_CONSUMER_HOLD, _NO_SOURCE_HOLD],
+        "symptom": "consumer-not-held and source-not-held together; the fix needs both "
+                   "sites.",
+    },
+})
+
 SYSTEM_PROMPT = """\
 You repair lifetime bugs in a C++ prefix-cache host. The host loads staged \
 bytes into cache buffers with an asynchronous copy engine, publishes states, \
@@ -237,6 +312,13 @@ def function_text(lines, signature):
     end = next(i for i in range(start, len(lines)) if lines[i].rstrip() == "}")
     body = "".join(lines[start:end + 1])
     return start + 1, body
+
+
+def host_functions(lines):
+    """Signatures of every CacheHost member function after the constructor."""
+    start, end = region_bounds(lines)
+    return [line[:line.index("(") + 1] for line in lines[start + 4:end]
+            if line[:1].strip() and "CacheHost::" in line and "(" in line]
 
 
 def header_excerpt(header):
@@ -593,7 +675,7 @@ def first_messages(bug_name, bug, planted, header, failing):
     start, end = region_bounds(lines)
     system = SYSTEM_PROMPT.format(rules=event_rules(), first=start + 1, last=end)
     region = []
-    for signature in bug["functions"]:
+    for signature in bug["functions"] or host_functions(lines):
         line, text = function_text(lines, signature)
         region.append(f"// {HARNESS_FILE}, line {line}\n{text}")
     user = "\n".join([
@@ -845,8 +927,8 @@ def parse_args(argv):
     parser.add_argument("--api-key-env", default=DEFAULT_KEY_ENV,
                         help=f"environment variable holding the API key "
                              f"(default {DEFAULT_KEY_ENV})")
-    parser.add_argument("--timeout", type=float, default=120.0,
-                        help="request timeout in seconds (default 120)")
+    parser.add_argument("--timeout", type=float, default=600.0,
+                        help="request timeout in seconds (default 600)")
     args = parser.parse_args(argv)
     if args.max_attempts < 1:
         parser.error("--max-attempts must be at least 1")
@@ -860,8 +942,9 @@ def main(argv=None):
     if args.list_bugs:
         for name in sorted(BUGS):
             bug = BUGS[name]
-            print(f"{name}\n  config: {bug['config']}\n  file: {HARNESS_FILE}, "
-                  f"{bug['functions'][0].split('CacheHost::')[1].rstrip('(')}()\n"
+            site = bug.get("site") or (
+                bug["functions"][0].split("CacheHost::")[1].rstrip("(") + "()")
+            print(f"{name}\n  config: {bug['config']}\n  file: {HARNESS_FILE}, {site}\n"
                   f"  induced behaviour: {bug['induced']}\n  planted failure: {bug['symptom']}")
         return EXIT_ACCEPTED
     try:

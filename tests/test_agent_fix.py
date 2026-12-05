@@ -105,8 +105,28 @@ class AgentFixTest(unittest.TestCase):
         proc = run("--list-bugs")
         self.assertEqual(proc.returncode, 0)
         for name in ("premature-reclaim", "counted-redelivery", "failed-load-publish",
-                     "tag-only-attribution", "reclaim-on-timeout"):
+                     "tag-only-attribution", "reclaim-on-timeout", "consumer-not-held",
+                     "source-not-held", "drop-off-by-one", "notified-never-set",
+                     "abandoned-not-released", "source-never-dropped",
+                     "publish-into-released", "two-sites"):
             self.assertIn(name, proc.stdout)
+
+    def test_bug_without_an_option_switch_shows_every_host_function(self):
+        proc = run("--bug", "two-sites", "--dry-run")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("planted: 15982 schedules, 0 pass", proc.stdout)
+        request = json.loads(proc.stdout[proc.stdout.index("{"):])
+        user = request["body"]["messages"][1]["content"]
+        for function in ("allocate", "consume", "track", "poll", "reload", "reclaim"):
+            self.assertIn("CacheHost::" + function + "(", user)
+        self.assertNotIn("  hold(cache);", user)
+
+    def test_every_planted_change_still_matches_the_harness(self):
+        sys.path.insert(0, os.path.dirname(SCRIPT))
+        import agent_fix
+        pristine = agent_fix.read_text(os.path.join(ROOT, "harness", "async_copy.cpp"))
+        for name, bug in agent_fix.BUGS.items():
+            self.assertNotEqual(agent_fix.plant(pristine, bug), pristine, name)
 
 
 if __name__ == "__main__":
