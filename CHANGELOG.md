@@ -13,6 +13,13 @@ package matches versions exactly.
   the fixed pin's static put path through a real NIXL agent, check each capture,
   and force write failures with a file size limit. Measured once with the POSIX
   backend and a CPU buffer; results and limits are in the reference.
+- `scripts/agent_fix.py`: eight more planted bugs that match no `HostOptions`
+  switch, for which the model is shown every `CacheHost` member function. Live
+  results and transcripts are in `docs/agent-fix`.
+
+### Changed
+
+- `scripts/agent_fix.py --timeout` defaults to 600 s instead of 120 s.
 
 ## [0.3.0]
 

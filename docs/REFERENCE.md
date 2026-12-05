@@ -838,6 +838,20 @@ the induced bug. The tracked file is never edited.
 | `tag-only-attribution` | `reconnect-replay` | `CacheHost::attribute` | `Attribution::TagOnly` | 65 of 68 schedules: misattributed or lost completions, unsafe reclaims |
 | `reclaim-on-timeout` | `timeout-wait` | `CacheHost::expire` | `TimeoutPolicy::Reclaim` | `premature_reclaim` after an expired lease in all 15 schedules |
 
+Eight more bugs match no `HostOptions` switch, so no nearby option names the
+fix, and for them the model is shown every `CacheHost` member function:
+
+| Bug | Configuration explored | Planted in | Change | What fails |
+|---|---|---|---|---|
+| `consumer-not-held` | `shared-prefix` | `CacheHost::consume` | no hold for the consumer | all 15,982 schedules |
+| `source-not-held` | `shared-prefix` | `CacheHost::track` | no hold on a copy's source | all 15,982 schedules |
+| `drop-off-by-one` | `shared-prefix` | `CacheHost::drop` | reclaim with one hold left | 9,064 of 15,982 schedules |
+| `notified-never-set` | `redelivery` | `CacheHost::poll` | operations are never marked notified | all 7,740 schedules |
+| `abandoned-not-released` | `timeout-wait` | `CacheHost::reload` | the timed-out load's cache buffer is never released | all 26 schedules |
+| `source-never-dropped` | `shared-prefix` | `CacheHost::poll` | the source hold is never dropped | all 15,982 schedules (traces check clean; allocations are left unreclaimed) |
+| `publish-into-released` | `timeout-wait` | `CacheHost::poll` | a state is published into a released buffer | all 26 schedules |
+| `two-sites` | `shared-prefix` | `CacheHost::consume` and `CacheHost::track` | the first two together | all 15,982 schedules |
+
 **What the model sees.** One chat-completions request per attempt, with a
 system prompt that holds the event rules (the event list from
 [TRACE-FORMAT.md](TRACE-FORMAT.md#events) plus four lines on leases,
@@ -846,7 +860,8 @@ against `harness/async_copy.cpp` and nothing else. The user message holds the
 planted build's exploration counts, its first failing schedule, the harness's
 ground truth for that schedule, `stateguard-check --json` on its trace, the
 `stateguard-reduce` witness, the `HostOptions` and `CacheHost` declarations,
-and the functions named in the bug table as they are after planting. It does
+and the functions named in the bug table as they are after planting (every
+member function for the eight bugs with no option switch). It does
 not name the bug or the fix. After a rejected attempt, the next request is
 the same two messages plus a third holding the rejected reply and the new
 diagnostics (patch error, compiler errors, or the new counts, report, and
@@ -882,8 +897,8 @@ $0.10 per million input tokens and $0.20 per million output tokens. For
 another `--model` the recorded cost uses the same rates and is wrong. The
 default model is the provider's low-price variant, whose terms allow it to
 train on inputs and outputs; the loop sends only this repository's harness
-source and synthetic traces. The five live runs in
-[docs/agent-fix](agent-fix/README.md) cost $0.0113 together; most output
+source and synthetic traces. The thirteen recorded live runs in
+[docs/agent-fix](agent-fix/README.md) cost $0.0463 together; most output
 tokens were reasoning tokens.
 
 **Options and exit codes.** `--transcript FILE` writes the whole run as JSON:
