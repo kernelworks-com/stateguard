@@ -1,0 +1,13 @@
+STATEGUARD_TRACE|1
+allocate|cachebuf-7|1|8192|dram
+bind_state|cachebuf-7|1|kvs-7|prod|model-r7|nv-cache|block-3|pref-9|0|32|bf16|col-major|relative
+submit|op-fill-7|q-alpha|w:cachebuf-7:1|
+complete|op-fill-7
+publish|kvs-7|cachebuf-7|1|op-fill-7
+consume|q-alpha|kvs-7|cachebuf-7|1|prod|model-r7|nv-cache|block-3|pref-9|0|32|bf16|col-major|relative
+consume|q-beta|kvs-7|cachebuf-7|1|prod|model-r7|nv-cache|block-3|pref-9|0|32|bf16|col-major|relative
+cancel|q-alpha
+finish|q-beta
+retire|cachebuf-7|1
+reclaim|cachebuf-7|1
+end|complete

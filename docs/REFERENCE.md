@@ -933,6 +933,62 @@ names the 13 configurations, `--choices 0,1,0` runs one schedule,
 `--trace FILE` writes that schedule's trace, and `--failure-trace FILE` writes
 the first failing schedule's trace.
 
+## Scenario drafts (experimental)
+
+`scripts/draft_scenarios.py` (Python 3.9+, standard library only) asks a model
+to write a trace for a one-sentence lifecycle scenario and lets
+`stateguard-check` decide whether to keep it:
+
+```sh
+export META_API_KEY=...
+python3 scripts/draft_scenarios.py --list
+python3 scripts/draft_scenarios.py --build-dir build --output drafts
+python3 scripts/draft_scenarios.py --build-dir build \
+  --describe "A buffer is reclaimed while a copy still reads it." \
+  --expect violation:premature_reclaim
+```
+
+**What the model sees.** A system prompt holding
+[TRACE-FORMAT.md](TRACE-FORMAT.md) in full and the output contract (one trace,
+nothing else, no copy of a document example), and a user message with the
+scenario sentence and the requested result: `clean`, `violation`, or
+`inconclusive`, and for most scenarios the category one finding must have.
+
+**What is kept.** A draft is kept only when `stateguard-check` parses it, its
+status equals the requested one, and the requested category is among its
+findings that are not follow-ons. A reply without a header line, a trace that
+does not parse, a copy of a document example, and a trace with another result
+are rejected; the rejection and the checker's report go back to the model for
+one more draft (`--max-attempts`, default 2). A request the endpoint refuses
+or fails is recorded and ends that scenario. The model's text is never a
+verdict. A kept draft shows that the checker gives that trace that result; it
+does not show that the trace is a faithful rendering of the sentence, which
+the script cannot judge.
+
+**Built-in scenarios.** Fifteen: cancellation with and without waiting for the
+copy, a timed-out load with and without waiting, a live consumer at reclaim,
+two released consumers, a stale generation, a write after publication, a
+failed load published and retried, a wrong descriptor, a reconnect with a
+late and with a misattributed completion, missing completion evidence, and
+lost events. `--list` prints them with their requested results;
+`--scenario NAME` (repeatable) selects some.
+
+**Options and exit codes.** `--output DIR` writes each kept trace as
+`DIR/NAME.sgtrace` and the whole run as `DIR/drafts.json` (per attempt: the
+reply, the extracted trace, the stage it reached, the checker's status and
+categories, token counts, cost at the default model's prices, request time).
+`--jobs N` drafts N scenarios at the same time. `--dry-run` prints the first
+request with the key redacted. `--model fake:PATH[,PATH]` replies with those
+files in turn and makes no request. `--checker`, `--base-url`,
+`--api-key-env`, and `--timeout` (default 600 s) are as for the other
+scripts. Exit codes: 0 every scenario kept, 1 some scenario not kept, 2
+tooling error. The default model's terms allow it to train on inputs and
+outputs; the script sends only the format document and the scenario text.
+
+One live run is recorded in [docs/scenario-drafts](scenario-drafts/README.md):
+14 of 15 scenarios kept on the first attempt, one request refused by the
+endpoint's content filter.
+
 ## Scope and limitations
 
 Stateguard is a diagnostic tool, not a proof that every inference result

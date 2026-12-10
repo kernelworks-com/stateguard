@@ -1,0 +1,13 @@
+STATEGUARD_TRACE|1
+allocate|cbuf-7|1|8192|dram
+bind_state|cbuf-7|1|pstate-7|acme|rev9|adap-x|blk2|pfx77|0|24|q8|col-major|relative
+submit|fetch-try|infer-9|w:cbuf-7:1|
+complete|fetch-try|failed
+submit|fetch-retry|infer-9|w:cbuf-7:1|
+complete|fetch-retry
+publish|pstate-7|cbuf-7|1|fetch-retry
+consume|infer-9|pstate-7|cbuf-7|1|acme|rev9|adap-x|blk2|pfx77|0|24|q8|col-major|relative
+finish|infer-9
+retire|cbuf-7|1
+reclaim|cbuf-7|1
+end|complete

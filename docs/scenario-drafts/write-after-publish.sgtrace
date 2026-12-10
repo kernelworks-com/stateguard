@@ -1,0 +1,10 @@
+STATEGUARD_TRACE|1
+allocate|blkA|1|8192|accel
+bind_state|blkA|1|stA|nspace|rev7|adap|comp|pref9|0|32|fp8|col-major|rel
+submit|opA|reqA|w:blkA:1|
+complete|opA
+publish|stA|blkA|1|opA
+consume|reqA|stA|blkA|1|nspace|rev7|adap|comp|pref9|0|32|fp8|col-major|rel
+submit|opB|reqB|w:blkA:1|
+complete|opB
+end|complete

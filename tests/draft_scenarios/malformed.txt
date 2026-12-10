@@ -1,0 +1,3 @@
+STATEGUARD_TRACE|1
+allocate|block-7|1|64
+end|complete

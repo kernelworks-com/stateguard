@@ -1,0 +1,15 @@
+STATEGUARD_TRACE|1
+allocate|srcbuf|1|8192|hbm
+bind_state|srcbuf|1|ssrc|acme|rev7|adap0|blk3|pfx9|0|32|fp8|col-major|relative
+publish|ssrc|srcbuf|1|-
+consume|reqmain|ssrc|srcbuf|1|acme|rev7|adap0|blk3|pfx9|0|32|fp8|col-major|relative
+allocate|dstbuf|1|8192|hbm
+bind_state|dstbuf|1|sdst|acme|rev7|adap0|blk3|pfx77|0|32|fp8|col-major|relative
+submit|opcopy|reqmain|w:dstbuf:1|
+cancel|reqmain
+retire|dstbuf|1
+reclaim|dstbuf|1
+complete|opcopy
+retire|srcbuf|1
+reclaim|srcbuf|1
+end|complete

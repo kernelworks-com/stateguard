@@ -7,6 +7,12 @@ package matches versions exactly.
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/draft_scenarios.py`: a model drafts a trace for a one-sentence
+  lifecycle scenario and `stateguard-check` decides whether to keep it. Fifteen
+  built-in scenarios; one live run is recorded in `docs/scenario-drafts`.
+
 ## [0.3.1]
 
 No change to the library, the tools, or the trace format. The Python package
