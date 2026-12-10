@@ -1,0 +1,8 @@
+STATEGUARD_TRACE|1
+allocate|block-7|1|64|cpu
+submit|fill-7|req-a|w:block-7:1|
+cancel|req-a
+retire|block-7|1
+reclaim|block-7|1
+complete|fill-7
+end|complete

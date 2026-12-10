@@ -176,6 +176,11 @@ if(STATEGUARD_BUILD_TESTS)
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_explain_trace.py)
     set_tests_properties(explain-trace-script PROPERTIES
       ENVIRONMENT "STATEGUARD_BUILD_DIR=$<TARGET_FILE_DIR:stateguard-check>")
+    # Scenario drafting script with the fake model. No network.
+    add_test(NAME draft-scenarios-script
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_draft_scenarios.py)
+    set_tests_properties(draft-scenarios-script PROPERTIES
+      ENVIRONMENT "STATEGUARD_BUILD_DIR=$<TARGET_FILE_DIR:stateguard-check>")
     # Agent fix loop with the fake model: a known-good diff is accepted, a
     # known-bad one and an edit outside the host are rejected. No network.
     # The loop compiles its scratch harness with GCC or Clang only.
