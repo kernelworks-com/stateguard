@@ -7,6 +7,11 @@ package matches versions exactly.
 
 ## [Unreleased]
 
+## [0.3.1]
+
+No change to the library, the tools, or the trace format. The Python package
+`stateguard_trace` stays at 0.3.0.
+
 ### Added
 
 - `adapters/lmcache/real_transport.py` and `scripts/colab_lmcache_real.sh`: run
@@ -147,7 +152,8 @@ checked on one NVIDIA T4.
 Tested configurations are listed in
 [scope and limitations](docs/REFERENCE.md#scope-and-limitations).
 
-[Unreleased]: https://github.com/kernelworks-com/stateguard/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kernelworks-com/stateguard/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/kernelworks-com/stateguard/releases/tag/v0.3.1
 [0.3.0]: https://github.com/kernelworks-com/stateguard/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kernelworks-com/stateguard/releases/tag/v0.2.0
 [0.1.1]: https://github.com/kernelworks-com/stateguard/releases/tag/v0.1.1
