@@ -1,0 +1,8 @@
+STATEGUARD_TRACE|1
+allocate|cachebuf-a|1|8192|cpu
+submit|copy-a|req-a|w:cachebuf-a:1|
+cancel|req-a
+complete|copy-a
+retire|cachebuf-a|1
+reclaim|cachebuf-a|1
+end|complete

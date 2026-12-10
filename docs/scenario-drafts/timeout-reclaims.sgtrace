@@ -1,0 +1,8 @@
+STATEGUARD_TRACE|1
+allocate|stash-9|1|8192|hostmem
+submit|fetch-9|client-9|w:stash-9:1|
+expire|fetch-9|deadline
+retire|stash-9|1
+reclaim|stash-9|1
+complete|fetch-9
+end|complete

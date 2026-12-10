@@ -1,0 +1,15 @@
+STATEGUARD_TRACE|1
+connect|ep-alpha|1
+allocate|mem-src|1|8192|hbm
+allocate|mem-dst|1|8192|hbm
+bind_state|mem-dst|1|kv-state-1|acme|rev-77|hbm-cache|blk-2|pref-9|0|32|bf16|col-major|relative
+submit|fetch-1|bootstrap|r:mem-src:1;w:mem-dst:1||ep-alpha:1:xfer-99
+complete|fetch-1
+publish|kv-state-1|mem-dst|1|fetch-1
+retire|mem-src|1
+reclaim|mem-src|1
+consume|user-7|kv-state-1|mem-dst|1|acme|rev-77|hbm-cache|blk-2|pref-9|0|32|bf16|col-major|relative
+finish|user-7
+retire|mem-dst|1
+reclaim|mem-dst|1
+end|complete

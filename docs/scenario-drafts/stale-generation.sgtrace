@@ -1,0 +1,8 @@
+STATEGUARD_TRACE|1
+allocate|mybuf|1|4096|cpu
+retire|mybuf|1
+reclaim|mybuf|1
+allocate|mybuf|2|4096|cpu
+submit|myop|myreq|w:mybuf:1|
+complete|myop
+end|complete

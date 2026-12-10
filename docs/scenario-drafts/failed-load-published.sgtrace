@@ -1,0 +1,11 @@
+STATEGUARD_TRACE|1
+allocate|buf1|1|4096|cpu
+bind_state|buf1|1|s1|ns|revA|ad1|comp1|pref1|0|8|fp16|row-major|absolute
+submit|op1|req2|w:buf1:1|
+complete|op1|failed
+publish|s1|buf1|1|op1
+consume|req2|s1|buf1|1|ns|revA|ad1|comp1|pref1|0|8|fp16|row-major|absolute
+finish|req2
+retire|buf1|1
+reclaim|buf1|1
+end|complete

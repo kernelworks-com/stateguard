@@ -1,0 +1,16 @@
+STATEGUARD_TRACE|1
+connect|link-x|1
+allocate|srcbuf7|1|8192|cpu
+allocate|dstbuf7|1|8192|cpu
+bind_state|dstbuf7|1|kvstate9|acme|rev9|hbm-cache|layer3|pfx8|0|32|bf16|col-major|relative
+submit|fetch42|bootstrap7|r:srcbuf7:1;w:dstbuf7:1||link-x:1:xfer55
+connect|link-x|2
+complete|fetch42|succeeded|link-x:1:xfer55
+publish|kvstate9|dstbuf7|1|fetch42
+consume|infer99|kvstate9|dstbuf7|1|acme|rev9|hbm-cache|layer3|pfx8|0|32|bf16|col-major|relative
+finish|infer99
+retire|srcbuf7|1
+reclaim|srcbuf7|1
+retire|dstbuf7|1
+reclaim|dstbuf7|1
+end|complete

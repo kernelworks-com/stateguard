@@ -1,0 +1,12 @@
+STATEGUARD_TRACE|1
+allocate|memA|1|8192|cpu
+bind_state|memA|1|kvstateA|prod|rev7|gpu-cache|blk-3|ctx-9|0|32|bf16|packed|relative
+submit|writeOpA|loadReq|w:memA:1|
+complete|writeOpA
+publish|kvstateA|memA|1|writeOpA
+consume|readerA|kvstateA|memA|1|prod|rev7|gpu-cache|blk-3|ctx-9|0|32|bf16|packed|relative
+consume|readerB|kvstateA|memA|1|prod|rev7|gpu-cache|blk-3|ctx-9|0|32|bf16|packed|relative
+finish|readerA
+retire|memA|1
+reclaim|memA|1
+end|complete

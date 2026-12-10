@@ -1,0 +1,15 @@
+STATEGUARD_TRACE|1
+allocate|srcA|1|8192|hostmem
+allocate|dstA|1|8192|hostmem
+bind_state|dstA|1|kvs|infer|rev7|adptX|blk0|seg9|0|24|q8|packed|relpos
+submit|fetch7|fetchjob|r:srcA:1;w:dstA:1|
+expire|fetch7|deadline
+complete|fetch7
+publish|kvs|dstA|1|fetch7
+consume|client7|kvs|dstA|1|infer|rev7|adptX|blk0|seg9|0|24|q8|packed|relpos
+finish|client7
+retire|srcA|1
+reclaim|srcA|1
+retire|dstA|1
+reclaim|dstA|1
+end|complete

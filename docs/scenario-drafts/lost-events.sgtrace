@@ -1,0 +1,7 @@
+STATEGUARD_TRACE|1
+allocate|blk-42|1|8192|ram
+submit|cp-42|rq-42|r:blk-42:1|
+coverage_gap|record-overflow
+retire|blk-42|1
+reclaim|blk-42|1
+end|incomplete
