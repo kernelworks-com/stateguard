@@ -85,6 +85,9 @@ jobs:
       - name: Test optional Python capture (no LMCache dependencies)
         if: runner.os != 'Windows'
         run: build/pyenv/bin/python -m adapters.lmcache.test_adapter --checker build/stateguard-check
+      - name: Test optional Python capture (no vLLM dependencies)
+        if: runner.os != 'Windows'
+        run: build/pyenv/bin/python -m adapters.vllm_offload.test_adapter --checker build/stateguard-check
       - name: Verify install, downstream consumer, and uninstall
         if: matrix.mode == 'Release' && runner.os != 'Windows'
         run: >-

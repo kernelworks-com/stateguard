@@ -12,6 +12,9 @@ package matches versions exactly.
 - `scripts/draft_scenarios.py`: a model drafts a trace for a one-sentence
   lifecycle scenario and `stateguard-check` decides whether to keep it. Fifteen
   built-in scenarios; one live run is recorded in `docs/scenario-drafts`.
+- `adapters/vllm_offload`: experimental capture of vLLM's KV-offload P2P tier,
+  with a regression runner for the two commits around vLLM PR #59790. Checked
+  with upstream's fake transport only; see `docs/VLLM-OFFLOAD.md`.
 
 ## [0.3.1]
 
