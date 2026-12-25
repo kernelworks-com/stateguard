@@ -1013,6 +1013,7 @@ What has been tested ("supported" means these checks ran, not certification):
 | Install and CMake consumer | macOS arm64; Ubuntu 24.04 arm64 | Static and shared library, relocated prefix, uninstall |
 | CUDA copy harness | One Tesla T4, driver 580.82.07, CUDA 13.0 | See [CUDA copy harness](#cuda-copy-harness); last checked at tag v0.1.0, 500 runs per configuration |
 | LMCache static and dynamic put hooks | Two pinned revisions, CPU mocked NIXL | See [LMCache put adapter](#lmcache-put-adapter) |
+| vLLM P2P offload hooks | Two pinned commits, upstream's fake transport, macOS arm64 | See [vLLM P2P offload adapter](#vllm-p2p-offload-adapter) |
 | Python trace writer | macOS arm64, Python 3.9.6 and 3.11.8 | 40 `unittest` tests against the Release tools, including byte-for-byte reproduction of every spec example and fixture; Linux and Windows CI runs added, results not yet recorded |
 | Windows install and Python adapter, distributed clocks, RDMA, multi-GPU, production engines | Not tested | No support claim |
 
@@ -1039,6 +1040,8 @@ Known blind spots:
 - The LMCache adapter's failed-transfer quiescence option is checked only
   against CPU mocks. Enabled wrongly for a real transport, it can turn a late
   write into a clean result (see [Quiescence contract](LMCACHE.md#quiescence-contract)).
+  The vLLM adapter's `quiescent_transport` option has the same risk and was used
+  only with a fake transport.
 - Traces carry identifiers and structural metadata. Report issues with synthetic
   traces, not production captures.
 
@@ -1145,3 +1148,37 @@ tests; the newer tests ran against the Release checker only. Engine concurrency
 beyond these interleavings and the gated put/caller pattern remains unverified.
 CI runs the dependency-free checks without installing LMCache; pinned engine
 reproduction is a separate command.
+
+## vLLM P2P offload adapter
+
+The [experimental adapter guide](VLLM-OFFLOAD.md) documents setup, hooks, event
+mapping, and limits for vLLM's KV-offload P2P tier at the two commits around
+upstream PR #59790. Before that fix, a store timeout or a peer's abort released
+the pins of primary-tier slots while a write from them could still be running.
+
+Verified on macOS 26.3.1 arm64, Python 3.12.7, torch 2.16.0, numpy 2.3.5, with
+a Release checker (2026-12-21). NIXL is replaced by upstream's fake transport;
+there is no real transfer and no GPU in these runs.
+
+| Check | Before fix (`5d88c03`) | Fixed (`e2aabc8`) |
+| --- | --- | --- |
+| Upstream `test_sessions.py` from the fixed commit | 16 failed / 107 passed | 123 passed |
+| Control: second request wants the slot, nothing times out | 5/5 clean | 5/5 clean |
+| Store timeout, write ends later as done | 5/5 `premature_reclaim` | 5/5 clean |
+| Store timeout, write ends later as failed | 5/5 `premature_reclaim` | 5/5 clean |
+| Store timeout, cancel possible later | 5/5 `premature_reclaim` | 5/5 clean |
+| Peer abort, write ends later as done | 5/5 `premature_reclaim` | 5/5 clean |
+| Peer abort past the drain deadline | 5/5 `premature_reclaim`, abort acknowledged while the write runs | 5/5 clean, no acknowledgement while the write runs |
+| Failed write without `quiescent_transport` | 1/1 `premature_reclaim` plus a coverage gap | 1/1 inconclusive |
+
+The scenarios are deterministic, so repetitions show stability, not frequency.
+The driver does not free the slot: vLLM's own eviction does, when a second
+request needs it. This reproduces an existing upstream fix, not a new upstream
+issue.
+
+Dependency-free checks: 17 tests (CTest `vllm-offload-adapter`, off on Windows)
+on standard-library fakes, run with Python 3.9.6 and 3.11.8. They cover slot
+generations and reuse, a planted early pin release reported as
+`premature_reclaim`, failed, cancelled, force-released, refused, and raising
+writes, cache reset, untracked slots and transfers, and hook restoration. CI
+runs them without installing vLLM; the pinned regression is a separate command.
