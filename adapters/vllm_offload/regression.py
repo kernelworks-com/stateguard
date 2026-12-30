@@ -72,17 +72,18 @@ class Engine:
     and the GPU worker: it offers chunks and reports GPU copies as done.
     """
 
-    def __init__(self, helpers):
+    def __init__(self, helpers, view=None, transport=None):
         import numpy as np
         from vllm.v1.kv_offload import base
         from vllm.v1.kv_offload.tiering import manager as tiering
         from vllm.v1.kv_offload.tiering.p2p import manager as p2p
         self.base = base
         self.helpers = helpers
-        view = memoryview(np.zeros((1, 4096), dtype=np.int8))
+        if view is None:
+            view = memoryview(np.zeros((1, 4096), dtype=np.int8))
         region = SimpleNamespace(create_kv_memoryview=lambda: view, cleanup=lambda: None)
         self.primary = tiering.CPUPrimaryTierOffloadingManager(num_chunks=1, mmap_region=region)
-        self.transport = helpers.FakeDataTransport(num_blocks=1, block_len=4096)
+        self.transport = transport or helpers.FakeDataTransport(num_blocks=1, block_len=4096)
         self.connection = helpers.FakeConnection(peer_id=PEER)
         spec = SimpleNamespace(
             config=SimpleNamespace(parallel=SimpleNamespace(data_parallel_index=0)), blocks_per_chunk=1)
@@ -114,18 +115,18 @@ class Engine:
         self.step()
         return output is not None
 
-    def connect(self):
+    def connect(self, **fields):
         messages = self.helpers
-        self.connection.enqueue(messages._peer_connect_msg(peer_id=PEER))
+        self.connection.enqueue({**messages._peer_connect_msg(peer_id=PEER), **fields})
         self.connection.enqueue({messages.TYPE_KEY: messages.ConnectAckMsg.TYPE,
                                  messages.ConnectAckMsg.PEER_ID: PEER})
         self.step()
 
-    def fetch(self, name, kv_request_id):
+    def fetch(self, name, kv_request_id, block=5):
         fetch = self.helpers.FetchMsg
         self.connection.enqueue({
             self.helpers.TYPE_KEY: fetch.TYPE, fetch.ROUND_SEQ: 0, fetch.KV_REQUEST_ID: kv_request_id,
-            fetch.KEYS: [self.base.make_offload_key(name.encode(), 0)], fetch.BLOCK_INDEXES: [5]})
+            fetch.KEYS: [self.base.make_offload_key(name.encode(), 0)], fetch.BLOCK_INDEXES: [block]})
         self.step()
 
     def abort(self, kv_request_id):
