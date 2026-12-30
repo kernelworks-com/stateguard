@@ -1013,7 +1013,7 @@ What has been tested ("supported" means these checks ran, not certification):
 | Install and CMake consumer | macOS arm64; Ubuntu 24.04 arm64 | Static and shared library, relocated prefix, uninstall |
 | CUDA copy harness | One Tesla T4, driver 580.82.07, CUDA 13.0 | See [CUDA copy harness](#cuda-copy-harness); last checked at tag v0.1.0, 500 runs per configuration |
 | LMCache static and dynamic put hooks | Two pinned revisions, CPU mocked NIXL | See [LMCache put adapter](#lmcache-put-adapter) |
-| vLLM P2P offload hooks | Two pinned commits, upstream's fake transport, macOS arm64 | See [vLLM P2P offload adapter](#vllm-p2p-offload-adapter) |
+| vLLM P2P offload hooks | Two pinned commits; upstream's fake transport on macOS arm64, and one real NIXL run over TCP on a Colab CPU runtime | See [vLLM P2P offload adapter](#vllm-p2p-offload-adapter) |
 | Python trace writer | macOS arm64, Python 3.9.6 and 3.11.8 | 40 `unittest` tests against the Release tools, including byte-for-byte reproduction of every spec example and fixture; Linux and Windows CI runs added, results not yet recorded |
 | Windows install and Python adapter, distributed clocks, RDMA, multi-GPU, production engines | Not tested | No support claim |
 
@@ -1171,7 +1171,13 @@ there is no real transfer and no GPU in these runs.
 | Peer abort past the drain deadline | 5/5 `premature_reclaim`, abort acknowledged while the write runs | 5/5 clean, no acknowledgement while the write runs |
 | Failed write without `quiescent_transport` | 1/1 `premature_reclaim` plus a coverage gap | 1/1 inconclusive |
 
-The scenarios are deterministic, so repetitions show stability, not frequency.
+With a real NIXL write (see [Real transport run](VLLM-OFFLOAD.md#real-transport-run),
+one Colab CPU run, 2026-12-30, NIXL 1.6.0 over TCP, 512 MiB slot): before the
+fix 10/10 `premature_reclaim` with NIXL reporting the write as `PROC`, and the
+peer received 98.6% to 99.5% of its block from the wrong chunk; at the fixed
+commit 7/10 clean and 3/10 inconclusive, with every byte from the right chunk.
+
+The fake-transport scenarios are deterministic, so repetitions show stability, not frequency.
 The driver does not free the slot: vLLM's own eviction does, when a second
 request needs it. This reproduces an existing upstream fix, not a new upstream
 issue.
