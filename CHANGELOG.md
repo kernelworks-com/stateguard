@@ -14,7 +14,10 @@ package matches versions exactly.
   built-in scenarios; one live run is recorded in `docs/scenario-drafts`.
 - `adapters/vllm_offload`: experimental capture of vLLM's KV-offload P2P tier,
   with a regression runner for the two commits around vLLM PR #59790. Checked
-  with upstream's fake transport only; see `docs/VLLM-OFFLOAD.md`.
+  with upstream's fake transport; see `docs/VLLM-OFFLOAD.md`.
+- `adapters/vllm_offload/real_transport.py` and
+  `scripts/colab_vllm_offload_real.sh`: the store-timeout scenario with a real
+  NIXL write to a second process. One Colab CPU run is recorded.
 
 ## [0.3.1]
 
